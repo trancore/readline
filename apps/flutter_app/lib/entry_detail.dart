@@ -13,12 +13,16 @@ class EntryDetail extends StatefulWidget {
     required this.onState,
     this.onOpenOriginal,
     this.onShare,
+    this.onPrevious,
+    this.onNext,
   });
 
   final Entry entry;
   final Future<void> Function(Entry, {bool? read, bool? starred}) onState;
   final Future<void> Function(Entry)? onOpenOriginal;
   final Future<void> Function(Entry)? onShare;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
 
   @override
   State<EntryDetail> createState() => _EntryDetailState();
@@ -72,61 +76,88 @@ class _EntryDetailState extends State<EntryDetail> {
   @override
   Widget build(BuildContext context) {
     final entry = widget.entry;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 36),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              entry.feedTitle,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w600,
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(32, 36, 32, 176),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                entry.feedTitle,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              entry.title,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                height: 1.2,
+              const SizedBox(height: 12),
+              Text(
+                entry.title,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              children: [
-                FilledButton.icon(
-                  onPressed: _openOriginal,
-                  icon: const Icon(Icons.open_in_new, size: 18),
-                  label: const Text('Open original'),
-                ),
-                IconButton.filledTonal(
-                  tooltip: 'Share article',
-                  onPressed: _share,
-                  icon: const Icon(Icons.share_outlined),
-                ),
-                IconButton.filledTonal(
-                  onPressed: () => _updateState(starred: !entry.starred),
-                  icon: Icon(entry.starred ? Icons.star : Icons.star_border),
-                ),
-                IconButton.filledTonal(
-                  onPressed: () => _updateState(read: !entry.read),
-                  icon: Icon(
-                    entry.read ? Icons.mark_email_unread_outlined : Icons.done,
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                children: [
+                  FilledButton.icon(
+                    onPressed: _openOriginal,
+                    icon: const Icon(Icons.open_in_new, size: 18),
+                    label: const Text('Open original'),
                   ),
-                ),
-              ],
+                  IconButton.filledTonal(
+                    tooltip: 'Share article',
+                    onPressed: _share,
+                    icon: const Icon(Icons.share_outlined),
+                  ),
+                  IconButton.filledTonal(
+                    onPressed: () => _updateState(starred: !entry.starred),
+                    icon: Icon(entry.starred ? Icons.star : Icons.star_border),
+                  ),
+                  IconButton.filledTonal(
+                    onPressed: () => _updateState(read: !entry.read),
+                    icon: Icon(
+                      entry.read
+                          ? Icons.mark_email_unread_outlined
+                          : Icons.done,
+                    ),
+                  ),
+                ],
+              ),
+              const Divider(height: 48),
+              Text(
+                _clean(entry.summary) ??
+                    'No summary is available for this article.',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyLarge?.copyWith(height: 1.7),
+              ),
+            ],
+          ),
+        ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 32),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FloatingActionButton.large(
+              heroTag: null,
+              tooltip: '前の記事',
+              onPressed: widget.onPrevious,
+              child: const Icon(Icons.arrow_back),
             ),
-            const Divider(height: 48),
-            Text(
-              _clean(entry.summary) ??
-                  'No summary is available for this article.',
-              style: Theme.of(
-                context,
-              ).textTheme.bodyLarge?.copyWith(height: 1.7),
+            const SizedBox(width: 40),
+            FloatingActionButton.large(
+              heroTag: null,
+              tooltip: '次の記事',
+              onPressed: widget.onNext,
+              child: const Icon(Icons.arrow_forward),
             ),
           ],
         ),

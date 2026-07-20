@@ -291,6 +291,76 @@ void main() {
     expect(find.byIcon(Icons.star), findsOneWidget);
   });
 
+  testWidgets('moves between entries with floating buttons', (tester) async {
+    final entry = Entry(
+      id: 1,
+      title: 'Article',
+      url: 'https://example.com/article',
+      feedTitle: 'Example Feed',
+      read: false,
+      starred: false,
+    );
+    var previousCount = 0;
+    var nextCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EntryDetail(
+            entry: entry,
+            onState: (_, {read, starred}) async {},
+            onPrevious: () => previousCount += 1,
+            onNext: () => nextCount += 1,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('次の記事'));
+    await tester.pumpAndSettle();
+    expect(nextCount, 1);
+    expect(previousCount, 0);
+
+    await tester.tap(find.byTooltip('前の記事'));
+    await tester.pumpAndSettle();
+    expect(previousCount, 1);
+  });
+
+  testWidgets('keeps entry navigation buttons fixed while scrolling', (
+    tester,
+  ) async {
+    final entry = Entry(
+      id: 1,
+      title: 'Long article',
+      url: 'https://example.com/article',
+      feedTitle: 'Example Feed',
+      summary: List.filled(100, 'Long description').join(' '),
+      read: false,
+      starred: false,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EntryDetail(
+            entry: entry,
+            onState: (_, {read, starred}) async {},
+            onPrevious: () {},
+            onNext: () {},
+          ),
+        ),
+      ),
+    );
+
+    final nextButton = find.byTooltip('次の記事');
+    final initialPosition = tester.getCenter(nextButton);
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.getCenter(nextButton), initialPosition);
+  });
+
   testWidgets('shares the selected entry URL', (tester) async {
     final entry = Entry(
       id: 1,

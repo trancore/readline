@@ -1141,6 +1141,51 @@ class _ReaderScreenState extends State<ReaderScreen> {
       chooseView(value);
     },
   );
+
+  Entry? _adjacentEntry(Entry entry, int offset) {
+    final index = entries.indexWhere((candidate) => candidate.id == entry.id);
+    final targetIndex = index + offset;
+    if (index == -1 || targetIndex < 0 || targetIndex >= entries.length) {
+      return null;
+    }
+    return entries[targetIndex];
+  }
+
+  void _showMobileDetail(Entry entry, {bool replace = false}) {
+    updateState(entry, read: true);
+    final route = MaterialPageRoute<void>(
+      builder: (_) {
+        final previous = _adjacentEntry(entry, -1);
+        final next = _adjacentEntry(entry, 1);
+        return Scaffold(
+          appBar: AppBar(),
+          body: EntryDetail(
+            entry: entry,
+            onState: updateState,
+            onPrevious: previous == null
+                ? null
+                : () => _showMobileDetail(previous, replace: true),
+            onNext: next == null
+                ? null
+                : () => _showMobileDetail(next, replace: true),
+          ),
+        );
+      },
+    );
+    if (replace) {
+      Navigator.pushReplacement(context, route);
+    } else {
+      Navigator.push(context, route);
+    }
+  }
+
+  void _selectAdjacent(Entry entry, int offset) {
+    final target = _adjacentEntry(entry, offset);
+    if (target == null) return;
+    updateState(target, read: true);
+    setState(() => selected = target);
+  }
+
   Widget _list({bool navigate = false}) {
     if (loading) return const Center(child: CircularProgressIndicator());
     if (error != null) {
@@ -1237,18 +1282,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     onPressed: () => updateState(e, starred: !e.starred),
                   ),
                   onTap: () {
-                    updateState(e, read: true);
                     if (navigate) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => Scaffold(
-                            appBar: AppBar(),
-                            body: EntryDetail(entry: e, onState: updateState),
-                          ),
-                        ),
-                      );
+                      _showMobileDetail(e);
                     } else {
+                      updateState(e, read: true);
                       setState(() => selected = e);
                     }
                   },
@@ -1263,7 +1300,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   Widget _detail() => selected == null
       ? const Center(child: Text('Select an article to start reading'))
-      : EntryDetail(entry: selected!, onState: updateState);
+      : EntryDetail(
+          entry: selected!,
+          onState: updateState,
+          onPrevious: _adjacentEntry(selected!, -1) == null
+              ? null
+              : () => _selectAdjacent(selected!, -1),
+          onNext: _adjacentEntry(selected!, 1) == null
+              ? null
+              : () => _selectAdjacent(selected!, 1),
+        );
 }
 
 extension FirstOrNull<T> on Iterable<T> {
