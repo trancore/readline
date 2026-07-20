@@ -1,0 +1,14 @@
+{
+  "name": "readline",
+  "private": true,
+  "packageManager": "pnpm@10.15.1",
+  "scripts": {
+    "docs": "docsify serve docs",
+    "mock": "node services/mock-server/server.mjs",
+    "test": "pnpm --filter @readline/worker test",
+    "typecheck": "pnpm --filter @readline/worker typecheck"
+  },
+  "devDependencies": {
+    "docsify-cli": "^4.4.4"
+  }
+}

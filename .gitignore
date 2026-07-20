@@ -1,0 +1,70 @@
+# macOSが自動生成するメタデータ
+.DS_Store
+
+# IDE・エディタ固有の設定ファイル
+.idea/
+.vscode/
+.zed/
+*.iml
+
+# Flutter / Dartが生成するキャッシュ・プラグイン情報
+.dart_tool/
+.flutter-plugins*
+
+# FlutterのiOS・macOS向け一時生成ファイル
+apps/flutter_app/ios/Flutter/ephemeral/
+apps/flutter_app/macos/Flutter/ephemeral/
+
+# ビルド成果物
+build/
+coverage/
+*.apk
+*.aab
+*.ipa
+*.symbols
+*.map.json
+
+# Node.jsの依存パッケージ
+node_modules/
+.pnpm-store/
+
+# Cloudflare Wranglerのローカルデータ・キャッシュ
+.wrangler/
+
+# 環境変数（共有可能なサンプルだけを例外にする）
+.env
+.env.*
+!.env.example
+!.env.*.example
+**/.dev.vars
+**/.dev.vars.*
+!**/.dev.vars.example
+
+# 秘密鍵・署名鍵・証明書
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+
+# Firebaseのプロジェクト固有設定・サービスアカウント
+/secrets/
+**/*firebase-adminsdk*.json
+**/*service-account*.json
+/apps/flutter_app/android/app/google-services.json
+/apps/flutter_app/ios/Runner/GoogleService-Info.plist
+/apps/flutter_app/macos/Runner/GoogleService-Info.plist
+/apps/flutter_app/lib/firebase_options.dart
+
+# ローカルDB・ログ・一時ファイル
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.log
+*.tmp
+*.swp
+*.swo
