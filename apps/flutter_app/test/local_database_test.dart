@@ -60,6 +60,42 @@ void main() {
     expect(await database.loadEntries(view: 'starred'), hasLength(1));
   });
 
+  test('loads only cached entries within the Today date range', () async {
+    await database.storeSnapshot(
+      categories: [],
+      feeds: [],
+      entries: [
+        Entry(
+          id: 1,
+          title: 'Today',
+          url: 'https://example.com/today',
+          feedTitle: 'Feed',
+          publishedAt: '2026-10-10T00:00:00.000Z',
+          read: false,
+          starred: false,
+        ),
+        Entry(
+          id: 2,
+          title: 'Yesterday',
+          url: 'https://example.com/yesterday',
+          feedTitle: 'Feed',
+          publishedAt: '2026-10-09T23:59:59.000Z',
+          read: false,
+          starred: false,
+        ),
+      ],
+      view: 'all',
+    );
+
+    final today = await database.loadEntries(
+      view: 'today',
+      startAt: DateTime.utc(2026, 10, 10),
+      endAt: DateTime.utc(2026, 10, 11),
+    );
+
+    expect(today.map((entry) => entry.id), [1]);
+  });
+
   test('marks all cached entries in a feed as read', () async {
     await database.storeSnapshot(
       categories: [],

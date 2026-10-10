@@ -82,11 +82,15 @@ Content-Type: application/json
 
 | Parameter | 値 | 既定値 |
 | --- | --- | --- |
-| `view` | `all`, `unread`, `starred` | `all` |
+| `view` | `all`, `today`, `unread`, `starred` | `all` |
+| `start_at` | ISO 8601日時（UTC offset付き） | なし |
+| `end_at` | ISO 8601日時（UTC offset付き）。`start_at`とセットで指定し、終了時刻は範囲に含まない | なし |
 | `feed_id` | 正の整数 | なし |
 | `category_id` | 正の整数 | なし |
 | `limit` | 1〜200 | 50 |
 | `cursor` | `日時|記事ID` | なし |
+
+`view=today`では`start_at`と`end_at`が必須です。記事の`published_at`がない場合は`created_at`を使って日時範囲を判定します。
 
 ### OPML
 

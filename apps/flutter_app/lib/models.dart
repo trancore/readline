@@ -48,7 +48,8 @@ class Entry {
     url: json['url'] as String,
     feedTitle: json['feed_title'] as String,
     summary: json['summary'] as String?,
-    publishedAt: json['published_at'] as String?,
+    publishedAt:
+        (json['published_at'] ?? json['effective_published_at']) as String?,
     read: json['read'] == 1,
     starred: json['starred'] == 1,
   );
