@@ -70,11 +70,22 @@ class LocalDatabase extends _$LocalDatabase {
     required List<Entry> entries,
     required String view,
     int? feedId,
+    DateTime? startAt,
+    DateTime? endAt,
   }) => transaction(() async {
     await delete(cachedCategories).go();
     await delete(cachedFeeds).go();
     final oldEntries = delete(cachedEntries);
-    if (view == 'unread') {
+    if (view == 'today' && startAt != null && endAt != null) {
+      final existing = await select(cachedEntries).get();
+      final ids = existing
+          .where((row) => _isInRange(row.publishedAt, startAt, endAt))
+          .map((row) => row.id)
+          .toList();
+      if (ids.isNotEmpty) {
+        await (delete(cachedEntries)..where((row) => row.id.isIn(ids))).go();
+      }
+    } else if (view == 'unread') {
       oldEntries.where((row) => row.read.equals(false));
     } else if (view == 'starred') {
       oldEntries.where((row) => row.starred.equals(true));
@@ -123,7 +134,12 @@ class LocalDatabase extends _$LocalDatabase {
       )
       .toList();
 
-  Future<List<Entry>> loadEntries({required String view, int? feedId}) async {
+  Future<List<Entry>> loadEntries({
+    required String view,
+    int? feedId,
+    DateTime? startAt,
+    DateTime? endAt,
+  }) async {
     final query = select(cachedEntries);
     if (view == 'unread') query.where((row) => row.read.equals(false));
     if (view == 'starred') query.where((row) => row.starred.equals(true));
@@ -133,7 +149,7 @@ class LocalDatabase extends _$LocalDatabase {
           OrderingTerm(expression: row.publishedAt, mode: OrderingMode.desc),
       (row) => OrderingTerm(expression: row.id, mode: OrderingMode.desc),
     ]);
-    return (await query.get())
+    final entries = (await query.get())
         .map(
           (row) => Entry(
             id: row.id,
@@ -148,6 +164,19 @@ class LocalDatabase extends _$LocalDatabase {
           ),
         )
         .toList();
+    if (view == 'today' && startAt != null && endAt != null) {
+      return entries
+          .where((entry) => _isInRange(entry.publishedAt, startAt, endAt))
+          .toList();
+    }
+    return entries;
+  }
+
+  bool _isInRange(String? value, DateTime startAt, DateTime endAt) {
+    if (value == null) return false;
+    final date = DateTime.tryParse(value)?.toUtc();
+    if (date == null) return false;
+    return !date.isBefore(startAt) && date.isBefore(endAt);
   }
 
   Future<void> updateEntryState(int entryId, {bool? read, bool? starred}) {

@@ -116,7 +116,7 @@ class _ReadlineAppState extends State<ReadlineApp> {
   );
 }
 
-enum ReaderView { all, unread, starred }
+enum ReaderView { all, today, unread, starred }
 
 class ReaderScreen extends StatefulWidget {
   const ReaderScreen({
@@ -161,6 +161,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 
   Future<void> refresh({bool showLoader = false}) async {
+    final todayRange = view == ReaderView.today ? _todayRange() : null;
     setState(() {
       loading = showLoader;
       error = null;
@@ -170,7 +171,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
       final cached = await Future.wait([
         widget.database.loadCategories(),
         widget.database.loadFeeds(),
-        widget.database.loadEntries(view: view.name, feedId: feedId),
+        widget.database.loadEntries(
+          view: view.name,
+          feedId: feedId,
+          startAt: todayRange?.$1,
+          endAt: todayRange?.$2,
+        ),
       ]);
       hasCache = cached.any((items) => items.isNotEmpty);
       if (hasCache && mounted) {
@@ -189,7 +195,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
         api.request('GET', '/feeds'),
         api.request(
           'GET',
-          '/entries?view=${view.name}${feedId == null ? '' : '&feed_id=$feedId'}',
+          Uri(
+            path: '/entries',
+            queryParameters: {
+              'view': view.name,
+              if (feedId != null) 'feed_id': '$feedId',
+              if (todayRange != null) 'start_at': todayRange.$1.toIso8601String(),
+              if (todayRange != null) 'end_at': todayRange.$2.toIso8601String(),
+            },
+          ).toString(),
         ),
       ]);
       final freshCategories = (values[0] as List)
@@ -210,6 +224,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
           entries: freshEntries,
           view: view.name,
           feedId: feedId,
+          startAt: todayRange?.$1,
+          endAt: todayRange?.$2,
         );
       } catch (_) {}
     } catch (e) {
@@ -219,6 +235,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
     } finally {
       if (mounted) setState(() => loading = false);
     }
+  }
+
+  (DateTime, DateTime) _todayRange() {
+    final now = DateTime.now();
+    final localStart = DateTime(now.year, now.month, now.day);
+    final localEnd = DateTime(now.year, now.month, now.day + 1);
+    return (localStart.toUtc(), localEnd.toUtc());
   }
 
   void _applySnapshot(
@@ -922,6 +945,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   String _title() => feedId == null
       ? switch (view) {
           ReaderView.all => 'All articles',
+          ReaderView.today => 'Today',
           ReaderView.unread => 'Unread',
           ReaderView.starred => 'Starred',
         }
@@ -948,6 +972,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         ),
       ),
       _nav(Icons.inbox_outlined, 'All', ReaderView.all),
+      _nav(Icons.today_outlined, 'Today', ReaderView.today),
       _nav(Icons.mark_email_unread_outlined, 'Unread', ReaderView.unread),
       _nav(Icons.star_border, 'Starred', ReaderView.starred),
       Padding(

@@ -110,10 +110,22 @@ app.get('/entries', async c => {
   const q=c.req.query(); const limit=Math.min(Math.max(Number(q.limit)||50,1),200); const view=q.view ?? 'all';
   const clauses=['1=1']; const values: unknown[]=[];
   if(view==='unread') clauses.push('s.read=0'); else if(view==='starred') clauses.push('s.starred=1');
+  const startAt = q.start_at ? z.string().datetime({ offset: true }).parse(q.start_at) : undefined;
+  const endAt = q.end_at ? z.string().datetime({ offset: true }).parse(q.end_at) : undefined;
+  if ((startAt == null) !== (endAt == null) || (view === 'today' && startAt == null)) {
+    return c.json(fail('BAD_REQUEST', 'A complete date range is required'), 400);
+  }
+  if (startAt && endAt) {
+    if (Date.parse(startAt) >= Date.parse(endAt)) {
+      return c.json(fail('BAD_REQUEST', 'The date range must be increasing'), 400);
+    }
+    clauses.push('datetime(coalesce(e.published_at,e.created_at)) >= datetime(?)'); values.push(startAt);
+    clauses.push('datetime(coalesce(e.published_at,e.created_at)) < datetime(?)'); values.push(endAt);
+  }
   if(q.feed_id){clauses.push('e.feed_id=?');values.push(id(q.feed_id));}
   if(q.category_id){clauses.push('f.category_id=?');values.push(id(q.category_id));}
   if(q.cursor){ const [date,rawId]=decodeURIComponent(q.cursor).split('|'); clauses.push("(coalesce(e.published_at,e.created_at) < ? OR (coalesce(e.published_at,e.created_at)=? AND e.id < ?))"); values.push(date,date,id(rawId)); }
-  const {results}=await c.env.DB.prepare(`SELECT e.*,f.title feed_title,s.read,s.starred,s.updated_at state_updated_at FROM entries e
+  const {results}=await c.env.DB.prepare(`SELECT e.*,coalesce(e.published_at,e.created_at) effective_published_at,f.title feed_title,s.read,s.starred,s.updated_at state_updated_at FROM entries e
     JOIN feeds f ON f.id=e.feed_id JOIN entry_states s ON s.entry_id=e.id WHERE ${clauses.join(' AND ')}
     ORDER BY coalesce(e.published_at,e.created_at) DESC,e.id DESC LIMIT ?`).bind(...values,limit+1).all<EntryListRow>();
   const hasMore=results.length>limit; const items=results.slice(0,limit); const last=items.at(-1);

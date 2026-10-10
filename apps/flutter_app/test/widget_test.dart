@@ -39,6 +39,47 @@ void main() {
     expect(find.text('Unread'), findsWidgets);
   });
 
+  testWidgets('loads the Today view with the local date range', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    Uri? entriesUri;
+    final client = MockClient((request) async {
+      if (request.url.path == '/categories' || request.url.path == '/feeds') {
+        return http.Response('{"data":[],"error":null}', 200);
+      }
+      if (request.url.path == '/entries') {
+        entriesUri = request.url;
+        return http.Response(
+          '{"data":{"items":[],"next_cursor":null},"error":null}',
+          200,
+        );
+      }
+      return http.Response(
+        '{"data":null,"error":{"message":"Not found"}}',
+        404,
+      );
+    });
+
+    await tester.pumpWidget(
+      ReadlineApp(
+        api: Api(baseUrl: 'https://example.test', client: client),
+        database: database,
+        pushRegistration: pushRegistration,
+      ),
+    );
+    await tester.pumpAndSettle();
+    tester.state<ScaffoldState>(find.byType(Scaffold).first).openDrawer();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Today'));
+    await tester.pumpAndSettle();
+
+    expect(entriesUri?.queryParameters['view'], 'today');
+    final startAt = DateTime.parse(entriesUri!.queryParameters['start_at']!);
+    final endAt = DateTime.parse(entriesUri!.queryParameters['end_at']!);
+    expect(startAt.toLocal().hour, 0);
+    expect(startAt.toLocal().minute, 0);
+    expect(endAt.difference(startAt), const Duration(days: 1));
+  });
+
   testWidgets('changes and persists the selected theme', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
